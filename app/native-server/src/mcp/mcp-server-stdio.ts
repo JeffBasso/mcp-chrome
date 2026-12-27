@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { getToken } from '../util/auth-token';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import {
   CallToolRequestSchema,
@@ -63,7 +64,12 @@ export const ensureMcpClient = async () => {
 
     const config = loadConfig();
     mcpClient = new Client({ name: 'Mcp Chrome Proxy', version: '1.0.0' }, { capabilities: {} });
-    const transport = new StreamableHTTPClientTransport(new URL(config.url), {});
+    // JeffBasso fork: send the bridge token (file written by the server, or MCP_CHROME_TOKEN)
+    const token = getToken(false);
+    const transport = new StreamableHTTPClientTransport(
+      new URL(config.url),
+      token ? { requestInit: { headers: { Authorization: `Bearer ${token}` } } } : {},
+    );
     await mcpClient.connect(transport);
     return mcpClient;
   } catch (error) {

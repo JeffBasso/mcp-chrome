@@ -23,6 +23,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { randomUUID } from 'node:crypto';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { getMcpServer } from '../mcp/mcp-server';
+import { getToken, tokenMatches } from '../util/auth-token';
 
 // ============================================================
 // Types
@@ -75,6 +76,15 @@ export class Server {
   }
 
   private setupRoutes(): void {
+    // JeffBasso fork: every route except /ping needs "Authorization: Bearer <token>" (see util/auth-token).
+    const token = getToken(true);
+    this.fastify.addHook('onRequest', async (request, reply) => {
+      if (request.method === 'OPTIONS' || request.url === '/ping' || request.url.startsWith('/ping?')) return;
+      if (!tokenMatches(request.headers['authorization'], token)) {
+        return reply.status(401).send({ error: 'unauthorized: missing or wrong bridge token' });
+      }
+    });
+
     // Health check
     this.setupHealthRoutes();
 
