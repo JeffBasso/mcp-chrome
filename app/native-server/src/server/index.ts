@@ -94,11 +94,11 @@ export class Server {
     // Extension communication
     this.setupExtensionRoutes();
 
-    // Agent routes (delegated to separate module)
-    registerAgentRoutes(this.fastify, {
-      streamManager: this.agentStreamManager,
-      chatService: this.agentChatService,
-    });
+    // Agent routes removed in this fork (JeffBasso/mcp-chrome): they ran Claude Code / Codex jobs with
+    // permission checks off for any local caller or extension, with no token. Browser tools are unaffected.
+    // To restore: registerAgentRoutes(this.fastify, { streamManager: this.agentStreamManager,
+    //   chatService: this.agentChatService });
+    void registerAgentRoutes;
 
     // MCP routes
     this.setupMcpRoutes();
