@@ -23,12 +23,6 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { randomUUID } from 'node:crypto';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { getMcpServer } from '../mcp/mcp-server';
-import { AgentStreamManager } from '../agent/stream-manager';
-import { AgentChatService } from '../agent/chat-service';
-import { CodexEngine } from '../agent/engines/codex';
-import { ClaudeEngine } from '../agent/engines/claude';
-import { closeDb } from '../agent/db';
-import { registerAgentRoutes } from './routes';
 
 // ============================================================
 // Types
@@ -48,16 +42,9 @@ export class Server {
   private nativeHost: NativeMessagingHost | null = null;
   private transportsMap: Map<string, StreamableHTTPServerTransport | SSEServerTransport> =
     new Map();
-  private agentStreamManager: AgentStreamManager;
-  private agentChatService: AgentChatService;
 
   constructor() {
     this.fastify = Fastify({ logger: SERVER_CONFIG.LOGGER_ENABLED });
-    this.agentStreamManager = new AgentStreamManager();
-    this.agentChatService = new AgentChatService({
-      engines: [new CodexEngine(), new ClaudeEngine()],
-      streamManager: this.agentStreamManager,
-    });
     this.setupPlugins();
     this.setupRoutes();
   }
@@ -96,9 +83,6 @@ export class Server {
 
     // Agent routes removed in this fork (JeffBasso/mcp-chrome): they ran Claude Code / Codex jobs with
     // permission checks off for any local caller or extension, with no token. Browser tools are unaffected.
-    // To restore: registerAgentRoutes(this.fastify, { streamManager: this.agentStreamManager,
-    //   chatService: this.agentChatService });
-    void registerAgentRoutes;
 
     // MCP routes
     this.setupMcpRoutes();
@@ -348,11 +332,9 @@ export class Server {
 
     try {
       await this.fastify.close();
-      closeDb();
       this.isRunning = false;
     } catch (err) {
       this.isRunning = false;
-      closeDb();
       throw err;
     }
   }
